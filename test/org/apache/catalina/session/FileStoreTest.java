@@ -18,8 +18,9 @@ package org.apache.catalina.session;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 
-import org.junit.AfterClass;
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -50,8 +51,8 @@ public class FileStoreTest {
     }
 
 
-    @AfterClass
-    public static void cleanup() throws IOException {
+    @After
+    public void cleanup() throws IOException {
         FileUtils.cleanDirectory(dir);
         FileUtils.deleteDirectory(dir);
     }
@@ -87,7 +88,10 @@ public class FileStoreTest {
 
     @Test
     public void keys() throws Exception {
-        Assert.assertArrayEquals(new String[]{"tmp1", "tmp2"}, fileStore.keys());
+        // File.list() order is file system dependent
+        String[] keys = fileStore.keys();
+        Arrays.sort(keys);
+        Assert.assertArrayEquals(new String[]{"tmp1", "tmp2"}, keys);
         fileStore.clear();
         Assert.assertArrayEquals(new String[]{}, fileStore.keys());
     }
