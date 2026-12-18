@@ -31,6 +31,7 @@ import org.junit.Test;
 
 import org.apache.catalina.Context;
 import org.apache.catalina.Valve;
+import org.apache.catalina.session.StandardSession;
 import org.apache.catalina.startup.SimpleHttpClient;
 import org.apache.catalina.startup.TesterMapRealm;
 import org.apache.catalina.startup.TesterServlet;
@@ -291,6 +292,42 @@ public class TestFormAuthenticator extends TomcatBaseTest {
 
         Assert.assertTrue(!originalSessionId.equals(newSessionId));
         client.reset();
+    }
+
+
+    /*
+     * The redirect to the saved request after a successful login must not be
+     * a protocol relative redirect to a different host. Browsers treat '\' as
+     * '/' so any leading run of '/' and '\' characters must be collapsed.
+     */
+    @Test
+    public void testSavedRequestURLProtocolRelative() {
+        doTestSavedRequestURL("/test/path", null, "/test/path");
+        doTestSavedRequestURL("/test/path", "a=b", "/test/path?a=b");
+        doTestSavedRequestURL("//evil.example.com/test/path", null,
+                "/evil.example.com/test/path");
+        doTestSavedRequestURL("///evil.example.com/test/path", "a=b",
+                "/evil.example.com/test/path?a=b");
+        doTestSavedRequestURL("/\\evil.example.com/test/path", null,
+                "/evil.example.com/test/path");
+        doTestSavedRequestURL("\\/evil.example.com/test/path", null,
+                "/evil.example.com/test/path");
+        doTestSavedRequestURL("\\\\evil.example.com/test/path", null,
+                "/evil.example.com/test/path");
+        doTestSavedRequestURL("//\\//\\evil.example.com/", null,
+                "/evil.example.com/");
+    }
+
+
+    private void doTestSavedRequestURL(String requestURI, String queryString,
+            String expected) {
+        SavedRequest saved = new SavedRequest();
+        saved.setRequestURI(requestURI);
+        saved.setQueryString(queryString);
+        StandardSession session = new StandardSession(null);
+        session.setNote(Constants.FORM_REQUEST_NOTE, saved);
+        Assert.assertEquals(expected,
+                new FormAuthenticator().savedRequestURL(session));
     }
 
 
